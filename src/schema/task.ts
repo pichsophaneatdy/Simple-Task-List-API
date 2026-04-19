@@ -28,7 +28,7 @@ builder.queryType({
             args: {
                 id: t.arg.string({
                     required: true,
-                    validate: { schema: z.string().cuid() },
+                    validate: { schema: z.cuid()},
                 }), 
             },
             resolve: async (query, _root, args, ctx) => {
@@ -62,6 +62,54 @@ builder.mutationType({
                     ...query,
                     data: { title: args.title },
                 }),
-        })
+        }),
+        toggleTask: t.prismaField({
+            type: 'Task',
+            args: {
+                    id: t.arg.string({
+                    required: true,
+                    validate: { schema: z.cuid() },
+                }),
+            },
+            resolve: async (query, _root, args, ctx) => {
+                const existing = await ctx.prisma.task.findUnique({
+                    where: { id: args.id },
+                })
+                if (!existing) {
+                    throw new GraphQLError('Task not found', {
+                     extensions: { code: 'NOT_FOUND' },
+                })
+                }
+                return ctx.prisma.task.update({
+                    ...query,
+                    where: { id: args.id },
+                    data: { completed: !existing.completed },
+                })
+            },
+        }),
+
+        deleteTask: t.prismaField({
+            type: 'Task',
+            args: {
+                id: t.arg.string({
+                    required: true,
+                    validate: { schema: z.cuid() },
+                }),
+            },
+            resolve: async (query, _root, args, ctx) => {
+                const existing = await ctx.prisma.task.findUnique({
+                    where: { id: args.id },
+                })
+                if (!existing) {
+                    throw new GraphQLError('Task not found', {
+                        extensions: { code: 'NOT_FOUND' },
+                    })
+                }
+                return ctx.prisma.task.delete({
+                    ...query,
+                    where: { id: args.id },
+                })
+            },
+        }),
     })
 })
