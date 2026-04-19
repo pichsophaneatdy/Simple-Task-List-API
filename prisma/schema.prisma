@@ -8,6 +8,12 @@ generator client {
   output   = "../generated/prisma"
 }
 
+generator pothos {
+  provider = "prisma-pothos-types"
+  clientOutput = "./prisma"
+  output       = "../generated/pothos-types.ts"
+}
+
 datasource db {
   provider = "sqlite"
 }
