@@ -28,7 +28,6 @@ builder.queryType({
         }),
         task: t.prismaField({
             type: 'Task',
-            nullable: true,
             args: {
                 id: t.arg.string({
                     required: true,
@@ -76,22 +75,21 @@ builder.mutationType({
                 }),
             },
             resolve: async (query, _root, args, ctx) => {
-                const existing = await ctx.prisma.task.findUnique({
-                    where: { id: args.id },
-                })
-                if (!existing) {
-                    throw new GraphQLError('Task not found', {
-                     extensions: { code: 'NOT_FOUND' },
-                })
-                }
-                return ctx.prisma.task.update({
-                    ...query,
-                    where: { id: args.id },
-                    data: { completed: !existing.completed },
+                return ctx.prisma.$transaction(async (tx) => {
+                    const existing = await tx.task.findUnique({ where: { id: args.id } })
+                    if (!existing) {
+                        throw new GraphQLError('Task not found', {
+                            extensions: { code: 'NOT_FOUND' },
+                    })
+                    }
+                    return tx.task.update({
+                        ...query,
+                        where: { id: args.id },
+                        data: { completed: !existing.completed },
+                    })
                 })
             },
         }),
-
         deleteTask: t.prismaField({
             type: 'Task',
             args: {
@@ -124,7 +122,7 @@ builder.mutationType({
                     }),
                     title: t.arg.string({
                         required: true,
-                        validate: { schema: z.string().min(1).max(200).trim() },
+                        validate: { schema: z.string().trim().min(1).max(200) },
                     }),
             },
             resolve: async (query, _root, args, ctx) => {
