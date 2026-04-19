@@ -1,0 +1,67 @@
+import { builder } from "../builder.js";
+import { z } from "zod";
+import { GraphQLError } from "graphql";
+
+builder.prismaObject('Task', {
+    fields: (t) => ({
+        id: t.exposeID('id'),
+        title: t.exposeString('title'),
+        completed: t.exposeBoolean('completed'),
+        createdAt: t.expose('createdAt', { type: 'DateTime' }),
+        updatedAt: t.expose('updatedAt', { type: 'DateTime' })
+    })
+})
+
+builder.queryType({
+    fields: (t) => ({
+        tasks: t.prismaField({
+            type: ['Task'],
+            resolve: (query, _root, _args, ctx) => 
+                ctx.prisma.task.findMany({
+                    ...query,
+                    orderBy: { createdAt: 'desc'},
+                })
+        }),
+        task: t.prismaField({
+            type: 'Task',
+            nullable: true,
+            args: {
+                id: t.arg.string({
+                    required: true,
+                    validate: { schema: z.string().cuid() },
+                }), 
+            },
+            resolve: async (query, _root, args, ctx) => {
+                const task = await ctx.prisma.task.findUnique({
+                    ...query,
+                    where: { id: args.id },
+                })
+                if (!task) {
+                    throw new GraphQLError('Task not found', {
+                         extensions: { code: 'NOT_FOUND' },
+                    })
+                }
+                return task
+            }
+        })
+    })
+})
+
+builder.mutationType({
+    fields: (t) => ({
+        addTask: t.prismaField({
+            type: 'Task',
+            args: {
+                title: t.arg.string({
+                required: true,
+                validate: { schema: z.string().min(1).max(200).trim() },
+                }),
+            },
+            resolve: (query, _root, args, ctx) =>
+                ctx.prisma.task.create({
+                    ...query,
+                    data: { title: args.title },
+                }),
+        })
+    })
+})
