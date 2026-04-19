@@ -57,7 +57,7 @@ builder.mutationType({
             args: {
                 title: t.arg.string({
                 required: true,
-                validate: { schema: z.string().min(1).max(200).trim() },
+                validate: { schema: z.string().trim().min(1).max(200) },
                 }),
             },
             resolve: (query, _root, args, ctx) =>

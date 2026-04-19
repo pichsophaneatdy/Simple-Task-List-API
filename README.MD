@@ -33,7 +33,7 @@ GraphiQL available at http://localhost:4000/graphql.
 - DateTime exposed via `graphql-scalars` rather than a raw string
 - Custom validation error handler returns `GraphQLError` with `BAD_USER_INPUT` so Yoga doesn't mask Zod errors
 - `tasks` uses an optional `completed` arg rather than separate queries, to keep the query type composable
-- For mutations that require existence checks, we do a findUnique before the write so a missing record becomes a proper NOT_FOUND error rather than a raw Prisma exception. toggleTask wraps the read and write in a transaction so concurrent toggles don't lose a flip; updateTask and deleteTask don't need the same treatment because the operations are idempotent under last-write-wins semantics.
+- For mutations that require existence checks, we do a `findUnique` before the write so a missing record becomes a proper `NOT_FOUND` error rather than a raw Prisma exception. `toggleTask` wraps the read and write in a transaction so concurrent toggles don't lose a flip; `updateTask` and `deleteTask` don't need the same treatment because the operations are idempotent under last-write-wins semantics.
 
 ## Known tradeoffs
 
