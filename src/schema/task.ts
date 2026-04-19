@@ -16,9 +16,13 @@ builder.queryType({
     fields: (t) => ({
         tasks: t.prismaField({
             type: ['Task'],
-            resolve: (query, _root, _args, ctx) => 
+            args: {
+                completed: t.arg.boolean({required: false})
+            },
+            resolve: (query, _root, args, ctx) => 
                 ctx.prisma.task.findMany({
                     ...query,
+                    where: args.completed == null ? undefined: { completed: args.completed },
                     orderBy: { createdAt: 'desc'},
                 })
         }),
