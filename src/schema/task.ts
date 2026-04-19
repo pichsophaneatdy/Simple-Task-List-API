@@ -111,5 +111,33 @@ builder.mutationType({
                 })
             },
         }),
+        updateTask: t.prismaField({
+            type: 'Task',
+            args: {
+                    id: t.arg.string({
+                        required: true,
+                        validate: { schema: z.cuid() },
+                    }),
+                    title: t.arg.string({
+                        required: true,
+                        validate: { schema: z.string().min(1).max(200).trim() },
+                    }),
+            },
+            resolve: async (query, _root, args, ctx) => {
+                const existing = await ctx.prisma.task.findUnique({
+                    where: { id: args.id },
+                })
+                if (!existing) {
+                    throw new GraphQLError('Task not found', {
+                     extensions: { code: 'NOT_FOUND' },
+                })
+                }
+                return ctx.prisma.task.update({
+                    ...query,
+                    where: { id: args.id },
+                    data: { title: args.title },
+                })
+            },
+        }),
     })
 })
